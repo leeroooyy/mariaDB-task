@@ -7,16 +7,16 @@ packer {
   }
 }
 
-variable "access_key"      { type = string }
-variable "secret_key"      { type = string }
-variable "db_app_password" { type = string }
+variable "access_key" { type = string }
+variable "secret_key" { type = string }
+
+variable "db_app_password" {
+  type      = string
+  sensitive = true
+}
 
 locals {
-<<<<<<< HEAD
-  run_script = "sed -i 's/\\r$//' {{ .Path }} && sudo -E /bin/bash -x '{{ .Path }}'"
-=======
   run_script = "sed -i 's/\\r$//' {{ .Path }} && {{ .Vars }} sudo -E /bin/bash -x '{{ .Path }}'"
->>>>>>> 71c0a3f (pass environment_vars to scripts via .Vars)
   timestamp  = formatdate("YYYYMMDD-hhmm", timestamp())
 }
 
