@@ -1,0 +1,7 @@
+credentials.pkrvars.hcl
+*.auto.pkrvars.hcl
+*.pem
+.env
+packer_cache/
+crash.log
+/logs/
