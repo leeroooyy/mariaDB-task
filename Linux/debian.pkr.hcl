@@ -12,7 +12,7 @@ variable "secret_key"      { type = string }
 variable "db_app_password" { type = string }
 
 locals {
-  run_script = "sed -i 's/\\r$//' {{ .Path }} && sudo -E /bin/bash -x '{{ .Path }}'"
+  run_script = "sed -i 's/\\r$//' {{ .Path }} && {{ .Vars }} sudo -E /bin/bash -x '{{ .Path }}'"
   timestamp  = formatdate("YYYYMMDD-hhmm", timestamp())
 }
 
