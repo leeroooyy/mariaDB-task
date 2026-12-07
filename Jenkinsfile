@@ -1,8 +1,8 @@
 def templates() {
     return [
-        debian : 'Linux/mariadb/debian.pkr.hcl',
-        fedora : 'Linux/mariadb/fedora.pkr.hcl',
-        windows: 'Windows/mariadb/windows.pkr.hcl',
+        debian : 'Linux/debian.pkr.hcl',
+        fedora : 'Linux/fedora.pkr.hcl',
+        windows: 'Windows/windows.pkr.hcl',
     ]
 }
 
