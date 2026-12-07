@@ -55,7 +55,7 @@ pipeline {
 
     parameters {
         choice(name: 'TARGET', choices: ['all', 'debian', 'fedora', 'windows'], description: 'Які образи збирати')
-        booleanParam(name: 'PUSH_TO_GITHUB', defaultValue: true, description: 'Комітити builds/ і робити push')
+        booleanParam(name: 'PUSH_TO_GITHUB', defaultValue: true, description: 'Комітити builds/ami-history.tsv і робити push')
     }
 
     options {
@@ -119,22 +119,21 @@ pipeline {
             }
         }
 
+        // У git потрапляє тільки список AMI; логи лишаються в Jenkins (Build Artifacts)
         stage('Copy to builds/') {
             steps {
                 sh '''#!/bin/bash
                     set -euo pipefail
                     shopt -s nullglob
-                    mkdir -p builds/logs
+                    mkdir -p builds
                     for f in logs/*.log; do
                       name="$(basename "$f" .log)"
-                      cp "$f" "builds/logs/build-${BUILD_NUMBER}-${name}.log"
                       ami="$(grep -oE 'eu-north-1: ami-[0-9a-f]+' "$f" | tail -1 | cut -d' ' -f2 || true)"
                       if [ -n "$ami" ]; then
                         printf '%s\\tbuild #%s\\t%s\\t%s\\n' "$(date '+%Y-%m-%d %H:%M')" "$BUILD_NUMBER" "$name" "$ami" \
                           | tee -a builds/ami-history.tsv
                       fi
                     done
-                    ls -R builds
                 '''
             }
         }
@@ -149,12 +148,12 @@ pipeline {
                         set -euo pipefail
                         git config user.name  "Jenkins"
                         git config user.email "jenkins@localhost"
-                        git add builds/
+                        git add builds/ami-history.tsv
                         if git diff --cached --quiet; then
-                          echo "Нових результатів немає"
+                          echo "Нових AMI немає"
                           exit 0
                         fi
-                        git commit -m "Jenkins build #${BUILD_NUMBER}: AMI results and logs [skip ci]"
+                        git commit -m "Jenkins build #${BUILD_NUMBER}: AMI list [skip ci]"
                         AUTH_URL="https://${GIT_USER}:${GIT_TOKEN}@${REPO_URL#https://}"
                         git fetch "$AUTH_URL" main
                         git rebase FETCH_HEAD
