@@ -1,13 +1,23 @@
 def templates() {
     return [
-        debian : 'Linux/debian.pkr.hcl',
-        fedora : 'Linux/fedora.pkr.hcl',
-        windows: 'Windows/windows.pkr.hcl',
+        debian  : 'Linux/debian.pkr.hcl',
+        fedora  : 'Linux/fedora.pkr.hcl',
+        ububntu : 'Linux/ubuntu.pkr.hcl',
+	rocky   : 'Linux/rocky.pkr.hcl',
+	alma    : 'Linux/alma.pkr.hcl',
+	rhel    : 'linux/rhel.pkr.hcl',
+	suse    : 'Linux/suse.pkr.hcl',   
+        windows : 'Windows/windows.pkr.hcl',
     ]
 }
 
 def selectedTemplates() {
-    return templates().findAll { name, path -> params.TARGET == 'all' || params.TARGET == name }
+	def all = templates()
+	switch (params.TARGET) {
+	    case 'all':       return all
+	    case 'all-linux': return all.findAll {name, path -> name != 'windows' }
+	    default:          return all.findAll {name, path -> name == params.TARGET }
+	}
 }
 
 def withPackerCreds(Closure body) {
@@ -54,7 +64,9 @@ pipeline {
     agent any
 
     parameters {
-        choice(name: 'TARGET', choices: ['all', 'debian', 'fedora', 'windows'], description: 'Які образи збирати')
+        choice(name: 'TARGET', 
+		choices: ['all', 'debian', 'fedora', 'windows', 'all-linux', 'ubuntu', 'rocky', 'alma', 'rhel', 'suse'], 
+		description: 'all-linux = усі Linux, all = усі Linux + Windows')
         booleanParam(name: 'PUSH_TO_GITHUB', defaultValue: true, description: 'Комітити builds/ami-history.tsv і робити push')
     }
 
@@ -102,19 +114,14 @@ pipeline {
         }
 
         stage('Build') {
-            failFast false
-            parallel {
-                stage('Debian') {
-                    when { expression { params.TARGET in ['all', 'debian'] } }
-                    steps { script { packerBuild('debian') } }
-                }
-                stage('Fedora') {
-                    when { expression { params.TARGET in ['all', 'fedora'] } }
-                    steps { script { packerBuild('fedora') } }
-                }
-                stage('Windows Server') {
-                    when { expression { params.TARGET in ['all', 'windows'] } }
-                    steps { script { packerBuild('windows') } }
+		steps { 
+		    script {
+			def branches = [:]
+			selecteTemplates().each { name, path -> 
+				branchs[name] = { stage(name) { packerBuild(name) } }
+			}
+			branches.failFast = false
+			parallel branches 
                 }
             }
         }
@@ -148,7 +155,7 @@ pipeline {
                         set -euo pipefail
                         git config user.name  "Jenkins"
                         git config user.email "jenkins@localhost"
-                        git add builds/ami-history.tsv
+                        git add builds/ami-history.tsv 2> /dev/null || true
                         if git diff --cached --quiet; then
                           echo "Нових AMI немає"
                           exit 0
