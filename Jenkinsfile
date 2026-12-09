@@ -117,7 +117,7 @@ pipeline {
 		steps { 
 		    script {
 			def branches = [:]
-			selecteTemplates().each { name, path -> 
+			selectedTemplates().each { name, path -> 
 				branchs[name] = { stage(name) { packerBuild(name) } }
 			}
 			branches.failFast = false
