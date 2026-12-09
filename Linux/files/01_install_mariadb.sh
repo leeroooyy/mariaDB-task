@@ -26,7 +26,10 @@ case "$PM" in
     yum -y install mariadb-server mariadb
     ;;
   zypper)
-    zypper --non-interactive refresh
+	for i in $(seq 1 60); do
+	   zypper --non-interactive lr >/dev/null 2>&1 && break
+           sleep 15
+    zypper --non-interactive --gpg-auto-import-keys refresh
     zypper --non-interactive update
     zypper --non-interactive install mariadb mariadb-client
     ;;
