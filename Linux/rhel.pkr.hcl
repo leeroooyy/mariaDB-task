@@ -22,7 +22,7 @@ source "amazon-ebs" "mariadb_rhel" {
   region                 = "eu-north-1"
   skip_region_validation = true
 
-  instance_type = "t3.micro"
+  instance_type = "t3.small"
   ssh_username  = "ec2-user"
 
   source_ami_filter {
