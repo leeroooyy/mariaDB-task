@@ -118,7 +118,7 @@ pipeline {
 		    script {
 			def branches = [:]
 			selectedTemplates().each { name, path -> 
-				branchs[name] = { stage(name) { packerBuild(name) } }
+				branches[name] = { stage(name) { packerBuild(name) } }
 			}
 			branches.failFast = false
 			parallel branches 
