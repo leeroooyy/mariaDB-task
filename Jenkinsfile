@@ -5,7 +5,7 @@ def templates() {
         ububntu : 'Linux/ubuntu.pkr.hcl',
 	rocky   : 'Linux/rocky.pkr.hcl',
 	alma    : 'Linux/alma.pkr.hcl',
-	rhel    : 'linux/rhel.pkr.hcl',
+	rhel    : 'Linux/rhel.pkr.hcl',
 	suse    : 'Linux/suse.pkr.hcl',   
         windows : 'Windows/windows.pkr.hcl',
     ]
