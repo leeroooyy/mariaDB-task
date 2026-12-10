@@ -21,20 +21,29 @@ try {
         -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
     }
 
-    for ($i = 0; $i -lt 60; $i++) {
-        $svc = Get-Service -Name MariaDB -ErrorAction SilentlyContinue
-        if ($svc -and $svc.Status -eq 'Running') { break }
-        if ($svc) { Start-Service -Name MariaDB -ErrorAction SilentlyContinue }
-        Start-Sleep -Seconds 5
-    }
+    # ---- НОВЕ (зміна 1): замість старого циклу очікування служби і першого входу ----
+    try { w32tm /resync /force | Out-Null } catch { Write-Output "w32tm: $($_.Exception.Message)" }
+    Restart-Service -Name MariaDB
 
-    $exe      = (Get-ChildItem 'C:\Program Files\MariaDB*\bin\mariadb.exe' | Select-Object -First 1).FullName
-    $rootPass = New-RandomPassword
-    $appPass  = New-RandomPassword
+    $exe = (Get-ChildItem 'C:\Program Files\MariaDB*\bin\mariadb.exe' | Select-Object -First 1).FullName
+    $cli = @('-h', '127.0.0.1', '-u', 'root', '--skip-ssl-verify-server-cert')
 
     $env:MYSQL_PWD = (Get-Content -Path $buildRoot -Raw).Trim()
-    $rootHosts = & $exe -u root -N -e "SELECT Host FROM mysql.user WHERE User='root'"
-    if ($LASTEXITCODE -ne 0) { throw 'Cannot connect to MariaDB as root with build password' }
+    $rootHosts = $null
+    for ($i = 1; $i -le 60; $i++) {
+        $ErrorActionPreference = 'Continue'
+        $rootHosts = & $exe @cli -N -e "SELECT Host FROM mysql.user WHERE User='root'" 2>&1
+        $rc = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($rc -eq 0) { break }
+        Write-Output "MariaDB not ready yet ($i/60): $rootHosts"
+        Start-Sleep -Seconds 5
+    }
+    if ($rc -ne 0) { throw 'Cannot connect to MariaDB as root with build password' }
+
+    $rootPass = New-RandomPassword
+    $appPass  = New-RandomPassword
+    # ---- кінець зміни 1 ----
 
     $sql = @()
     foreach ($h in ($rootHosts | Where-Object { $_ })) {
@@ -43,7 +52,7 @@ try {
     $sql += "ALTER USER 'appuser'@'%' IDENTIFIED BY '$appPass';"
     $sql += 'FLUSH PRIVILEGES;'
 
-    ($sql -join "`n") | & $exe -u root
+    ($sql -join "`n") | & $exe @cli          # НОВЕ (зміна 2): було  & $exe -u root
     $rc = $LASTEXITCODE
     Remove-Item Env:\MYSQL_PWD
     if ($rc -ne 0) { throw "ALTER USER failed with exit code $rc" }
@@ -66,6 +75,11 @@ try {
     Remove-Item -Path $buildRoot, (Join-Path $initDir 'build_app_pass') -Force -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
 
+    Write-Output 'MariaDB credentials generated'
+}
+catch {                                       # НОВЕ (зміна 3): увесь блок catch
+    Write-Output "ERROR: $($_.Exception.Message)"
+    throw
 }
 finally {
     Stop-Transcript | Out-Null
