@@ -7,8 +7,8 @@ packer {
   }
 }
 
-variable "access_key"      { type = string }
-variable "secret_key"      { type = string }
+variable "access_key" { type = string }
+variable "secret_key" { type = string }
 
 locals {
   run_script = "sed -i 's/\\r$//' {{ .Path }} && {{ .Vars }} sudo -E /bin/bash -x '{{ .Path }}'"
