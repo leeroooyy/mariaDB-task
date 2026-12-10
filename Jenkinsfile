@@ -2,7 +2,7 @@ def templates() {
     return [
         debian  : 'Linux/debian.pkr.hcl',
         fedora  : 'Linux/fedora.pkr.hcl',
-        ububntu : 'Linux/ubuntu.pkr.hcl',
+        ubuntu : 'Linux/ubuntu.pkr.hcl',
 	rocky   : 'Linux/rocky.pkr.hcl',
 	alma    : 'Linux/alma.pkr.hcl',
 	rhel    : 'Linux/rhel.pkr.hcl',
@@ -25,8 +25,6 @@ def withPackerCreds(Closure body) {
         usernamePassword(credentialsId: 'aws-packer',
                          usernameVariable: 'PKR_VAR_access_key',
                          passwordVariable: 'PKR_VAR_secret_key'),
-        string(credentialsId: 'mariadb-app-password',   variable: 'PKR_VAR_db_app_password'),
-        string(credentialsId: 'mariadb-root-password',  variable: 'PKR_VAR_db_root_password'),
         string(credentialsId: 'windows-build-password', variable: 'PKR_VAR_winrm_password'),
     ]) {
         body()

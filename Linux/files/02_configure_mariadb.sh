@@ -3,7 +3,7 @@ set -euo pipefail
 
 DB_NAME="appdb"
 DB_USER="appuser"
-: "${DB_APP_PASSWORD:?DB_APP_PASSWORD is required}"
+BUILD_PASS_FILE="/root/.mariadb_build_pass"
 
 DB_CLI="$(command -v mariadb || command -v mysql)"
 
@@ -29,12 +29,14 @@ systemctl restart mariadb
   | "$DB_CLI"
 
 set +x
+BUILD_PASS="$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)"
+( umask 077; echo "$BUILD_PASS" > "$BUILD_PASS_FILE" )
 "$DB_CLI" <<SQL
 DROP DATABASE IF EXISTS test;
 DELETE FROM mysql.db WHERE Db='test' OR Db='test\\_%';
 CREATE DATABASE IF NOT EXISTS ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY '${DB_APP_PASSWORD}';
-ALTER USER '${DB_USER}'@'%' IDENTIFIED BY '${DB_APP_PASSWORD}';
+CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY '${BUILD_PASS}';
+ALTER USER '${DB_USER}'@'%' IDENTIFIED BY '${BUILD_PASS}';
 GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO '${DB_USER}'@'%';
 FLUSH PRIVILEGES;
 SQL

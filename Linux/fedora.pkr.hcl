@@ -10,11 +10,6 @@ packer {
 variable "access_key" { type = string }
 variable "secret_key" { type = string }
 
-variable "db_app_password" {
-  type      = string
-  sensitive = true
-}
-
 locals {
   run_script = "sed -i 's/\\r$//' {{ .Path }} && {{ .Vars }} sudo -E /bin/bash -x '{{ .Path }}'"
   timestamp  = formatdate("YYYYMMDD-hhmm", timestamp())
@@ -57,14 +52,17 @@ build {
     execute_command = local.run_script
   }
   provisioner "shell" {
-    script           = "${path.root}/files/02_configure_mariadb.sh"
-    execute_command  = local.run_script
-    environment_vars = ["DB_APP_PASSWORD=${var.db_app_password}"]
+    script          = "${path.root}/files/02_configure_mariadb.sh"
+    execute_command = local.run_script
   }
   provisioner "shell" {
-    script           = "${path.root}/files/03_verify_build.sh"
-    execute_command  = local.run_script
-    environment_vars = ["DB_APP_PASSWORD=${var.db_app_password}"]
+    script          = "${path.root}/files/03_verify_build.sh"
+    execute_command = local.run_script
+  }
+
+  provisioner "file" {
+    source      = "${path.root}/files/04_mariadb_firstboot.sh"
+    destination = "/tmp/04_mariadb_firstboot.sh"
   }
 
   provisioner "shell" {
@@ -74,7 +72,11 @@ build {
       "sudo rm -f /etc/ssh/ssh_host_*",
       "sudo truncate -s 0 /etc/machine-id",
       "sudo find /var/log -type f -exec truncate -s 0 {} \\;",
-      "rm -f ~/.ssh/authorized_keys",
+      "sudo rm -f /root/.mariadb_build_pass /root/mariadb_creds",
+      "sudo sed -i 's/\\r$//' /tmp/04_mariadb_firstboot.sh",
+      "sudo install -D -m 0700 /tmp/04_mariadb_firstboot.sh /var/lib/cloud/scripts/per-instance/10-mariadb-creds.sh",
+      "sudo ls -al /var/lib/cloud/scripts/per-instance/",
+      "rm -f /tmp/04_mariadb_firstboot.sh ~/.ssh/authorized_keys",
       "export HISTSIZE=0 && sync"
     ]
   }
