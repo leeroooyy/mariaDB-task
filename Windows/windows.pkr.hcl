@@ -20,7 +20,7 @@ variable "winrm_password" {
 }
 
 locals {
-  mariadb_version = "11.8.10"
+  mariadb_version = "lts"
   timestamp       = formatdate("YYYYMMDD-hhmm", timestamp())
 }
 

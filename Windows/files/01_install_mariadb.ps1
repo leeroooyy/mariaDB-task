@@ -13,12 +13,42 @@ $rng.GetBytes($bytes)
 $rootPass = -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
 Set-Content -Path (Join-Path $initDir 'build_root_pass') -Value $rootPass -NoNewline
 
-$version = $env:MARIADB_VERSION
-$url     = "https://archive.mariadb.org/mariadb-$version/winx64-packages/mariadb-$version-winx64.msi"
-$msi     = Join-Path $env:TEMP "mariadb-$version-winx64.msi"
-$msiLog  = Join-Path $env:TEMP 'mariadb-msi.log'
+$api  = 'https://downloads.mariadb.org/rest-api/mariadb'
+$want = $env:MARIADB_VERSION
+
+if ($want -match '^\d+\.\d+\.\d+$') {
+    $version = $want
+    $url     = "https://archive.mariadb.org/mariadb-$version/winx64-packages/mariadb-$version-winx64.msi"
+    $sha256  = $null
+}
+else {
+    if ($want -eq 'lts') {
+        $major = (Invoke-RestMethod -Uri "$api/").major_releases |
+            Where-Object { $_.release_status -eq 'Stable' -and $_.release_support_type -eq 'Long Term Support' } |
+            Sort-Object { [version]$_.release_id } -Descending |
+            Select-Object -First 1 -ExpandProperty release_id
+    }
+    else {
+        $major = $want
+    }
+    $rel     = (Invoke-RestMethod -Uri "$api/$major/latest/").releases.PSObject.Properties | Select-Object -First 1
+    $version = $rel.Name
+    $file    = $rel.Value.files |
+        Where-Object { $_.os -eq 'Windows' -and $_.cpu -eq 'x86_64' -and $_.file_name -like '*.msi' } |
+        Select-Object -First 1
+    if (-not $file) { throw "Windows MSI for MariaDB $version not found" }
+    $url     = $file.file_download_url -replace '^http://', 'https://'
+    $sha256  = $file.checksum.sha256sum
+}
+
+$msi    = Join-Path $env:TEMP "mariadb-$version-winx64.msi"
+$msiLog = Join-Path $env:TEMP 'mariadb-msi.log'
 
 Invoke-WebRequest -Uri $url -OutFile $msi -UseBasicParsing
+if ($sha256) {
+    $actual = (Get-FileHash -Path $msi -Algorithm SHA256).Hash
+    if ($actual -ne $sha256) { throw "SHA256 mismatch for $msi" }
+}
 
 $msiArgs = @(
     '/i', "`"$msi`"", '/qn', '/norestart', '/l*', "`"$msiLog`"",
