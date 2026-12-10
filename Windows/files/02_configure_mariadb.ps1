@@ -23,7 +23,7 @@ GRANT ALL PRIVILEGES ON $dbName.* TO '$dbUser'@'%';
 FLUSH PRIVILEGES;
 "@
 
-$env:MYSQL_PWD = $env:DB_ROOT_PASSWORD
+$env:MYSQL_PWD = Get-Content -Path (Join-Path $initDir 'build_root_pass') -Raw
 $sql | & $exe -u root
 $rc = $LASTEXITCODE
 Remove-Item Env:\MYSQL_PWD
