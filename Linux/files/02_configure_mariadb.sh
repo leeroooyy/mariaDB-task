@@ -29,7 +29,8 @@ systemctl restart mariadb
   | "$DB_CLI"
 
 set +x
-BUILD_PASS="$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)"
+RAW="$(head -c 512 /dev/urandom | tr -dc 'A-Za-z0-9')"
+BUILD_PASS="${RAW:0:16}"
 ( umask 077; echo "$BUILD_PASS" > "$BUILD_PASS_FILE" )
 "$DB_CLI" <<SQL
 DROP DATABASE IF EXISTS test;

@@ -7,9 +7,10 @@ if [ -f "$CREDS" ]; then
 fi
 
 gen_pass() {
-  local len
+  local len raw
   len=$(shuf -i 12-17 -n 1)
-  tr -dc 'A-Za-z0-9!@#$%^&*' </dev/urandom | head -c "$len"
+  raw="$(head -c 512 /dev/urandom | tr -dc 'A-Za-z0-9!@#$%^&*')"
+  echo "${raw:0:$len}"
 }
 
 ROOT_PASS="$(gen_pass)"
