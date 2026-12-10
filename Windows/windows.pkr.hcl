@@ -91,15 +91,29 @@ build {
 
   provisioner "powershell" {
     script           = "${path.root}/files/01_install_mariadb.ps1"
-    environment_vars = ["MARIADB_VERSION=${local.mariadb_version}", "DB_ROOT_PASSWORD=${var.db_root_password}"]
+    environment_vars = ["MARIADB_VERSION=${local.mariadb_version}"]
   }
   provisioner "powershell" {
-    script           = "${path.root}/files/02_configure_mariadb.ps1"
-    environment_vars = ["DB_ROOT_PASSWORD=${var.db_root_password}", "DB_APP_PASSWORD=${var.db_app_password}"]
+    script = "${path.root}/files/02_configure_mariadb.ps1"
   }
   provisioner "powershell" {
-    script           = "${path.root}/files/03_verify_build.ps1"
-    environment_vars = ["DB_APP_PASSWORD=${var.db_app_password}"]
+    script = "${path.root}/files/03_verify_build.ps1"
+  }
+
+  provisioner "file" {
+    source      = "${path.root}/files/04_mariadb_firstboot.ps1"
+    destination = "C:/ProgramData/MariaDB-init/mariadb-firstboot.ps1"
+  }
+
+  provisioner "powershell" {
+    inline = [
+      "$action    = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\\ProgramData\\MariaDB-init\\mariadb-firstboot.ps1'",
+      "$trigger   = New-ScheduledTaskTrigger -AtStartup",
+      "$principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest",
+      "Register-ScheduledTask -TaskName 'MariaDB-FirstBoot' -Action $action -Trigger $trigger -Principal $principal -Force | Out-Null",
+      "Get-ScheduledTask -TaskName 'MariaDB-FirstBoot' | Format-Table TaskName, State -AutoSize",
+      "Remove-Item 'C:/ProgramData/mariadb_creds.txt' -Force -ErrorAction SilentlyContinue"
+    ]
   }
 
   provisioner "powershell" {

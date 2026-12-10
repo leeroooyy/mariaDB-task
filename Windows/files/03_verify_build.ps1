@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 
-$dbName = 'appdb'
-$dbUser = 'appuser'
-$exe    = (Get-ChildItem 'C:\Program Files\MariaDB*\bin\mariadb.exe' | Select-Object -First 1).FullName
-
+$dbName  = 'appdb'
+$dbUser  = 'appuser'
+$initDir = 'C:\ProgramData\MariaDB-init'
+$exe     = (Get-ChildItem 'C:\Program Files\MariaDB*\bin\mariadb.exe' | Select-Object -First 1).FullName
 
 $svc = Get-Service -Name MariaDB
 $svc | Format-Table Name, Status, StartType -AutoSize | Out-String | Write-Host
@@ -26,7 +26,7 @@ SELECT VERSION() AS version, @@port AS port, @@character_set_server AS charset;
 SELECT * FROM build_info;
 "@
 
-$env:MYSQL_PWD = $env:DB_APP_PASSWORD
+$env:MYSQL_PWD = Get-Content -Path (Join-Path $initDir 'build_app_pass') -Raw
 $q | & $exe -h 127.0.0.1 -u $dbUser $dbName -t
 $rc = $LASTEXITCODE
 Remove-Item Env:\MYSQL_PWD
