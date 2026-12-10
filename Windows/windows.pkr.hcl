@@ -18,14 +18,6 @@ variable "winrm_password" {
   type      = string
   sensitive = true
 }
-variable "db_root_password" {
-  type      = string
-  sensitive = true
-}
-variable "db_app_password" {
-  type      = string
-  sensitive = true
-}
 
 locals {
   mariadb_version = "11.8.10"
